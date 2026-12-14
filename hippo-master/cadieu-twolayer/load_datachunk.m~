@@ -1,0 +1,8 @@
+function X = load_datachunk(m,p,X)
+
+    info = hdf5info([p.data_root p.data_file]);
+    nSamples = size(X);
+    rind = padding + ceil(rand*(nSamples(2) - p.imszt));
+         X = X(:,rind-1+-1],[nSamples(1) p.imszt])),...
+            double(h5varget([p.data_root p.data_file],'/hImag',[0 rind-1],[nSamples(1) p.imszt])));
+%     end
