@@ -22,9 +22,10 @@ function [trainInds, testInds] = direcSplit(drctn, trialNum, ...
     dTrain, dTest, trainTrials, testTrials)
 
 modTrials = mod(trialNum, 2);
+validTrials = trialNum ~= 1;
 
-trainInds = drctn == dTrain & modTrials == trainTrials;
-testInds(:,1) = drctn == dTrain & modTrials == testTrials;
-testInds(:,2) = drctn == dTest;
+trainInds = validTrials & drctn == dTrain & modTrials == trainTrials;
+testInds(:,1) = validTrials & drctn == dTrain & modTrials == testTrials;
+testInds(:,2) = validTrials & drctn == dTest;
 
 end

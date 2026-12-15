@@ -1,24 +1,13 @@
-function [mse, corrCoef, rSquared] = modelTest(X, Y, W, testInds, mus, sigmas)
+function corrCoef = modelTest(X, Y, W, trainInds, testInds)
 
-[nFolds, nLambdas, ~, nResponses] = size(W);
+corrCoef = zeros(2, size(Y, 2));
 
-nDrctn = size(testInds, 2);
-
-mse = zeros(nDrctn, nFolds, nLambdas, nResponses);
-corrCoef = zeros(nDrctn, nFolds, nLambdas, nResponses);
-rSquared = zeros(nDrctn, nFolds, nLambdas, nResponses);
-
-for ii = 1:nDrctn
+for ii = 1:2
     testInd = testInds(:,ii);
-    XTest = X(testInd,:);
-    YTest = Y(testInd,:);
-    for jj = 1:nFolds
-        XNorm = makeRegerssors(XTest, mus(jj,:), sigmas(jj,:));
-        for kk = 1:nLambdas
-            [mse(ii,jj,kk,:), corrCoef(ii,jj,kk,:), rSquared(ii,jj,kk,:)] = ...
-                predict(XNorm, YTest, squeeze(W(jj,kk,:,:)));
-        end
-    end
+    YTe = Y(testInd,:);
+    temp = makeRegressors(X, trainInds);
+    XTe = temp(testInd,:);
+    corrCoef(ii,:) = complexCorr(YTe, XTe * W);
 end
 
 end

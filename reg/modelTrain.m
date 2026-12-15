@@ -1,42 +1,17 @@
-function [W, mse, corrCoef, rSquared, mus, sigmas] = modelTrain(X, Y, lambdas, cv)
+function [Ws, MSE] = modelTrain(XTr, YTr, XTe, YTe, lambdas)
 
-nPredictors= size(X, 2);
-nResponses = size(Y, 2);
+XtX = (XTr' * XTr) / size(XTr, 1);
+XtY = (XTr' * YTr) / size(XTr, 1);
 
-nLambdas = numel(lambdas);
-nFolds = cv.NumTestSets;
+I = eye(size(XTr, 2));
 
-W = zeros(nFolds, nLambdas, nPredictors, nResponses);
-mse = zeros(nFolds, nLambdas, nResponses);
-corrCoef = zeros(nFolds, nLambdas, nResponses);
-rSquared = zeros(nFolds, nLambdas, nResponses);
+Ws = zeros(numel(lambdas), size(XTr, 2), size(YTr, 2));
+MSE = zeros(numel(lambdas), size(YTr, 2));
 
-mus = zeros(nFolds, 2 * nPredictors);
-sigmas = zeros(nFolds, 2 * nPredictors);
-
-I = eye(nPredictors);
-
-for ii = 1:nFolds
-    trainInds = cv.training(ii);
-    testInds = cv.test(ii);
-
-    [XTrain, mu, sigma] = makeRegressors(X(trainInds,:));
-    mus(ii,:) = mu;
-    sigmas(ii,:) = sigma;
-    XTest = makeRegressors(X(testInds,:), mu, sigma);
-
-    YTrain = Y(trainInds,:);
-    YTest = Y(testInds,:);
-
-    XX = XTrain' * XTrain;
-    XY = XTrain' * YTrain;
-
-    for jj = 1:nLambdas
-        w = estimate(XX, XY, lambdas(jj), I);
-        W(ii,jj,:,:) = w;
-        [mse(ii,jj,:), corrCoef(ii,jj,:), rSquared(ii,jj,:)] = ... 
-            predict(XTest, YTest, w);
-    end
+for ii = 1:numel(lambdas)
+    W = (XtX + lambdas(ii) * I) \ XtY;
+    Ws(ii,:,:) = W;
+    MSE(ii,:) = mean(abs(YTe - (XTe * W)).^2);
 end
 
 end
