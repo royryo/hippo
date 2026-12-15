@@ -34,44 +34,47 @@ thresh = 0.1;
 [~, posd, isFast, runNum] = fixPos(pos, thresh);
 [~, posd1, isFast1, runNum1] = interpPos(pos, posd, isFast, runNum, lfpSamp);
 
-posd = posd1(isFast1);
-runNum = runNum1(isFast1);
-isFast = isFast1;
-
 %%
-[f, psis] = makeWavelets(fs);
-
-%%
-indices = makeCross(posd, runNum);
-
-%%
-temp = runNum(indices{1}.trainInds);
-cv = cvpartition(numel(temp), 'KFold', 5, 'GroupingVariables', temp);
-
 lambdas = logspace(-5, 5, 11);
-tic
-[Ws, MSE] = regressSweepTrain(X, Y, lambdas, f, psis, isFast, indices{1}.trainInds, cv);
-toc
-
-%%
-Ws2 = [];
 for ii = 1:2
-    cellInds = cellInfo.type(cells) == ii;
-    [~, I] = min(nanmean(MSE(:,:,:,cellInds), [2 4]), [], 3);
-    for jj = 1:size(Ws, 1)
-        Ws2(jj,:,cellInds) = nanmean(Ws(jj,:,I(jj),:,cellInds), 2);
-    end
+    tic
+    [f, Ws, optimWs, MSE, corrCoef] = ...
+        regressSweep(X, Y, lambdas, fs, posd1, runNum1, isFast1, ii, cellInfo, cells);
+    toc
+    save([file '-' num2str(ii) '.mat'], 'f', 'Ws', 'optimWs', 'MSE', 'corrCoef');
 end
-
-%% 
-tic
-corrCoef = regressSweepTest(X, Y, W, f, psis, isFast, indices{1}.trainInds, indices{1}.testInds);
-toc
 
 %%
 figure
-plot(f, squeeze(nanmean(real(corrCoef(:,1,cellInfo.type(cells) == 1)), 3)), 'r')
-hold on
-plot(f, squeeze(nanmean(real(corrCoef(:,2,cellInfo.type(cells) == 1)), 3)), 'b')
-hold off
-set(gca, 'XScale', 'log', 'XMinorTick', 'off', 'XTick', round(flip(f)))
+subplot(1, 2, 1)
+plot(lambdas, squeeze(nanmean(nanmean(MSE(13,:,:,cellInfo.type(cells) == 1), 4), 2)))
+set(gca, 'XScale', 'log')
+xlabel('\lambda')
+ylabel('MSE')
+title('Pyr')
+subplot(1, 2, 2)
+plot(lambdas, squeeze(nanmean(nanmean(MSE(13,:,:,cellInfo.type(cells) == 2), 4), 2)))
+set(gca, 'XScale', 'log')
+xlabel('\lambda')
+title('Int')
+sgtitle('\theta')
+
+%%
+figure
+for ii = 1:2
+    load([file '-' num2str(ii) '.mat'])
+    subplot(1, 2, ii)
+    plot(f, squeeze(nanmean(real(corrCoef(:,1,cellInfo.type(cells) == 1)), 3)), 'r')
+    hold on
+    plot(f, squeeze(nanmean(real(corrCoef(:,2,cellInfo.type(cells) == 1)), 3)), 'b')
+    hold off
+    set(gca, 'XScale', 'log', 'XMinorTick', 'off', 'XTick', round(flip(f(1:2:end))))
+    xlim([f(end) f(1)])
+    xlabel('Hz')
+    if ii == 1
+        ylabel('Re(r)')
+        title('L -> R')
+    else
+        title('R -> L')
+    end
+end

@@ -1,9 +1,6 @@
 function [Ws, MSE] = modelTrain(XTr, YTr, XTe, YTe, lambdas)
 
-XtX = (XTr' * XTr) / size(XTr, 1);
-XtY = (XTr' * YTr) / size(XTr, 1);
-
-I = eye(size(XTr, 2));
+[XtX, XtY, I] = suffStat(XTr, YTr);
 
 Ws = zeros(numel(lambdas), size(XTr, 2), size(YTr, 2));
 MSE = zeros(numel(lambdas), size(YTr, 2));

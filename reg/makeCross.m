@@ -1,31 +1,10 @@
-function indices = makeCross(pos, trialNum)
+function [trainInds, testInds, cv] = makeCross(posd, runNum, schemeNum)
 
-drctn = (pos > 1) + 1;
+trainTrials = 2 - schemeNum;
+testTrials = 1 - trainTrials;
+[trainInds, testInds] = direcSplit(posd, runNum, 1, 2, trainTrials, testTrials);
 
-nSchemes = 2;
-indices = cell(nSchemes, 1);
-
-for ii = 1:nSchemes
-    trainTrials = 2 - ii;
-    testTrials = 1 - trainTrials;
-    [trainInds, testInds] = direcSplit(drctn, trialNum, ...
-        1, 2, trainTrials, testTrials);
-    
-    indices{ii}.trainInds = trainInds;
-    indices{ii}.testInds = testInds;
-end
-
-end
-
-%%
-function [trainInds, testInds] = direcSplit(drctn, trialNum, ...
-    dTrain, dTest, trainTrials, testTrials)
-
-modTrials = mod(trialNum, 2);
-validTrials = trialNum ~= 1;
-
-trainInds = validTrials & drctn == dTrain & modTrials == trainTrials;
-testInds(:,1) = validTrials & drctn == dTrain & modTrials == testTrials;
-testInds(:,2) = validTrials & drctn == dTest;
+temp = runNum(trainInds);
+cv = cvpartition(numel(temp), 'KFold', 5, 'GroupingVariables', temp);
 
 end
