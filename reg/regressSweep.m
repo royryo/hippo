@@ -1,34 +1,27 @@
-function [f, Ws, optimW, MSE, corrCoef] = regressSweep(X, Y, lambdas, fs, posd, runNum, isFast, schemeNum, cellInfo, cells) 
+function [Ws, WGood, MSE, corrCoef] = regressSweep(X, Y, lambdas, psis, posd, runNum, isFast, schemeNum, cellInfo, cells) 
 
 posd = posd(isFast);
 runNum = runNum(isFast);
 
 [trainInds, testInds, cv] = makeCross(posd, runNum, schemeNum);
 
-[f, psis] = makeWavelets(fs);
+Ws = complex(zeros(size(psis, 1), cv.NumTestSets, numel(lambdas), size(X, 2), size(Y, 2)));
+WGood = complex(zeros(size(psis, 1), size(X, 2), size(Y, 2)));
+MSE = zeros(size(psis, 1), cv.NumTestSets, numel(lambdas), size(Y, 2));
+corrCoef = complex(zeros(size(psis, 1), size(testInds, 2), size(Y, 2)));
 
-Ws = complex(zeros(numel(f), cv.NumTestSets, numel(lambdas), size(X, 2), size(Y, 2)));
-optimWs = complex(zeros(numel(f), size(X, 2), size(Y, 2)));
-MSE = zeros(numel(f), cv.NumTestSets, numel(lambdas), size(Y, 2));
-corrCoef = complex(zeros(numel(f), 2, size(Y, 2)));
-
-for ii = 1:numel(f)
-    fprintf('Now at: %.1f Hz.\n', f(ii))
-
+for ii = 1:size(psis, 1)
     psi = psis(ii,:).'; 
     Xf = makeComplex(X, psi, isFast);
     Yf = makeComplex(Y, psi, isFast);
-
-    [W, temp] = modelCV(Xf(trainInds,:), Yf(trainInds,:), lambdas, cv);
-    Ws(ii,:,:,:,:) = W;
-    MSE(ii,:,:,:) = temp;
     
-    XNo = makeRegressors(Xf, trainInds);
+    [Ws(ii,:,:,:,:), MSE(ii,:,:,:)] = modelCV(Xf(trainInds,:), Yf(trainInds,:), lambdas, cv);
+    
+    XfN = makeRegressors(Xf, trainInds);
 
-    optimW = refitWeights(XNo(trainInds,:), Yf(trainInds,:), temp, lambdas, cellInfo, cells);
-    optimWs(ii,:,:) = optimW;
+    WGood(ii,:,:) = refit(XfN(trainInds,:), Yf(trainInds,:), squeeze(MSE(ii,:,:,:)), lambdas, cellInfo, cells);
 
-    corrCoef(ii,:,:) = modelTest(XNo, Yf, optimW, testInds);
+    corrCoef(ii,:,:) = modelTest(XfN, Yf, squeeze(WGood(ii,:,:)), testInds);
 end
 
 end
@@ -41,17 +34,18 @@ Xf = Xf(isFast,:);
 
 end
 
+
 %%
-function optimW = refitWeights(X, Y, MSE, lambdas, cellInfo, cells)
+function WGood = refit(X, Y, MSE, lambdas, cellInfo, cells)
 
-[XtX, XtY, I] = suffStat(X, Y);
+[XtX, XtY] = sufficientStat(X, Y);
 
-optimW = complex(zeros(size(X, 2), size(Y, 2)));
+WGood = complex(zeros(size(X, 2), size(Y, 2)));
 
-for ii = 1:2
+for ii = unique(cellInfo.type(cells)).'
     cellInds = cellInfo.type(cells) == ii;
-    [~, lambdaInd] = min(squeeze(nanmean(nanmean(MSE(:,:,cellInds), 3))));
-    optimW(:,cellInds) = (XtX + lambdas(lambdaInd) * I) \ XtY(:,cellInds);
+    [~, ind] = min(squeeze(nanmean(nanmean(MSE(:,:,cellInds), 3))));
+    WGood(:,cellInds) = estimate(XtX, XtY(:,cellInds), lambdas(ind));
 end
 
 end

@@ -1,14 +1,14 @@
-function [Ws, MSE] = modelTrain(XTr, YTr, XTe, YTe, lambdas)
+function [Ws, MSE] = modelTrain(XTrain, YTrain, XTest, YTest, lambdas)
 
-[XtX, XtY, I] = suffStat(XTr, YTr);
+[XtX, XtY] = sufficientStat(XTrain, YTrain);
 
-Ws = zeros(numel(lambdas), size(XTr, 2), size(YTr, 2));
-MSE = zeros(numel(lambdas), size(YTr, 2));
+Ws = zeros(numel(lambdas), size(XTrain, 2), size(YTrain, 2));
+MSE = zeros(numel(lambdas), size(YTrain, 2));
 
 for ii = 1:numel(lambdas)
-    W = (XtX + lambdas(ii) * I) \ XtY;
+    W = estimate(XtX, XtY, lambdas(ii));
     Ws(ii,:,:) = W;
-    MSE(ii,:) = mean(abs(YTe - (XTe * W)).^2);
+    MSE(ii,:) = mean(abs(YTest - (XTest * W)).^2);
 end
 
 end

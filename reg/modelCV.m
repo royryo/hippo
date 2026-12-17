@@ -5,15 +5,15 @@ MSE = zeros(cv.NumTestSets, numel(lambdas), size(Y, 2));
 
 for ii = 1:cv.NumTestSets
     trainInds = cv.training(ii); 
-    temp = makeRegressors(X, trainInds);
-    XTr = temp(trainInds,:);
-    YTr = Y(trainInds,:);
+    XNorm = makeRegressors(X, trainInds);
+    XTrain = XNorm(trainInds,:);
+    YTrain = Y(trainInds,:);
 
     testInds = cv.test(ii);
-    XTe = temp(testInds,:);
-    YTe = Y(testInds,:);
+    XTest = XNorm(testInds,:);
+    YTest = Y(testInds,:);
     
-    [Ws(ii,:,:,:), MSE(ii,:,:)] = modelTrain(XTr, YTr, XTe, YTe, lambdas);
+    [Ws(ii,:,:,:), MSE(ii,:,:)] = modelTrain(XTrain, YTrain, XTest, YTest, lambdas);
 end
 
 end
