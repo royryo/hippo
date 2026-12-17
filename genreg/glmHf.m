@@ -14,9 +14,9 @@ Xf = makeComplex(X, psi, isFast);
 
 XfN = makeGLMRegressors(Xf, trainInds, flag);
 
-WGood = refit(XfN(trainInds,:), Y(trainInds,:), squeeze(nll(ii,:,:,:)), lambdas, fnlin, cellInfo, cells);
+WGood = refit(XfN(trainInds,:), Y(trainInds,:), nll, lambdas, fnlin, cellInfo, cells);
 
-[info, cohere] = glmTest(XfN, Y, squeeze(WGood(ii,:,:)), fnlin, testInds, mu0, psisOut);
+[info, cohere] = glmTest(XfN, Y, WGood, fnlin, testInds, mu0, psisOut);
 
 end
 
