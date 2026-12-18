@@ -31,44 +31,58 @@ isFast = interp1(t0, double(isFast), t1, 'nearest');
 isFast = logical(round(isFast));
 
 %%
-[psis, f] = makeWavelets(fs);
+[f, psis] = makeWavelets(fs);
 
 lambdas = 10.^(-5:0);
 
 cells = find(cellInfo.type == 1 | cellInfo.type == 2);
 Y = spikes(cells,:);
 
+%%
+spl = floor(0.5 * size(Y, 2));
+trainInds = find(isFast) <= spl;
+testInds = find(isFast) > spl;
+
 K = 5;
-cv = cvpartition(sum(isFast), 'KFold', K);
+cv = cvpartition(sum(trainInds), 'KFold', K);
 
 %%
 Yf = zeros(sum(isFast), numel(cells), numel(f));
 for ii = 1:numel(f)
-    temp = convolve2(Y, psis(ii,:).', 'same');
-    Yf(:,:,ii) = temp(:,isFast)';
+    psi = psis(ii,:);
+    temp = convolve2(Y, psi, 'same');
+    Yf(:,:,ii) = temp(:,isFast).';
 end
 
 %%
-Ws = zeros(numel(cells), numel(f), numel(lambdas), K, 8);
-MSE = zeros(numel(cells), numel(f), numel(lambdas), K);
-corrCoef = zeros(numel(cells), numel(f), numel(lambdas), K);
+Ws = zeros(numel(cells), numel(f), K, numel(lambdas), 8);
+WGood = zeros(numel(cells), numel(f), 8);
+MSE = zeros(numel(cells), numel(f), K, numel(lambdas));
+corrCoef = zeros(numel(cells), numel(f));
 
 for ii = 1:numel(cells)
     load([file '.cell.' num2str(cells(ii)) '.mat'])
     fprintf('Now at Cell #%d.\n', ii)
     for jj = 1:numel(f)
         fprintf('Now at: %.1f Hz.\n', f(jj))
-        Xf = convolve2(rmX, psis(jj,:).', 'same');
-        Xf = Xf(isFast,:);
+        psi = psis(jj,:);
+        Xf = convolve2(rmX, psi, 'same');
+        Xf = Xf(:,isFast).';
         yf = Yf(:,ii,jj); 
-        [Ws(ii,jj,:,:,:), MSE(ii,jj,:,:)] = linearMdl(Xf, yf, lambdas, cv);
-        WGood = refit(Xf, yf, lambdas, squeeze(MSE(ii,jj,:,:)));
-        corrCoef(ii,jj,:,:) = complexCorr(yf, Xf * WGood);
+        [Ws(ii,jj,:,:,:), MSE(ii,jj,:,:)] = linearMdl( ...
+            Xf(trainInds,:), yf(trainInds), lambdas, cv);
+        [WGood(ii,jj,:), yPred] = refit( ...
+            Xf, yf, lambdas, squeeze(MSE(ii,jj,:,:)), trainInds, testInds);
+        corrCoef(ii,jj) = complexCorr(yf(testInds), yPred);
     end
 end
 
 %%
-save([file '.res.' 'mat'], 'corrCoef', 'W', 'lambdas', 'cellInfo', 'cells')
+save([file '.res.' 'mat'], 'f', 'corrCoef', 'Ws', 'MSE', 'lambdas', 'cellInfo', 'cells')
+
+%%
+plot(f, nanmean(real(corrCoef(cellInfo.type(cells)==2,:))))
+set(gca, 'XScale', 'log', 'XMinorTick', 'off', 'XTick', flip(round(f(1:2:end))))
 
 %%
 function [Ws, MSE] = linearMdl(X, y, lambdas, cv)
@@ -82,11 +96,8 @@ for ii = 1:cv.NumTestSets
     XTrain = XNorm(trainInds,:);
     yTrain = y(trainInds,:);
     
-    XtX = (XTrain' * XTrain) / size(X, 1);
-    Xty = (XTrain' * yTrain) / size(X, 1);
-    W = estimate(XtX, Xty, lambda);
-    Ws(ii,jj,:) = W;
-    
+    [XtX, Xty] = sufficientStat(XTrain, yTrain);
+
     testInds = cv.test(ii);
     XTest = XNorm(testInds,:);
     yTest = y(testInds,:);
@@ -103,13 +114,17 @@ end
 end
 
 %%
-function WGood = refit(X, y, lambdas, MSE)
+function [WGood, yPred] = refit(X, y, lambdas, MSE, trainInds, testInds)
 
-[~, ind] = min(nanmean(MSE, 2));
-XNorm = makeRegressors(X, size(X, 1));
-XtX = (XNorm' * XNorm) / size(X, 1);
-Xty = (XNorm' * y) / size(X, 1);
+[~, ind] = min(nanmean(MSE));
+XNorm = makeRegressors(X, trainInds);
+
+XTrain = XNorm(trainInds,:);
+yTrain = y(trainInds);
+
+[XtX, Xty] = sufficientStat(XTrain, yTrain);
 
 WGood = estimate(XtX, Xty, lambdas(ind));
+yPred = XNorm(testInds,:) * WGood;
 
 end
