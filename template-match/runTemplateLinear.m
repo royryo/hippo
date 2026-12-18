@@ -35,30 +35,35 @@ isFast = logical(round(isFast));
 
 lambdas = 10.^(-5:0);
 
-cellInds = find(cellInfo.type == 1 | cellInfo.type == 2);
-Y = spikes(cellInds,:);
+cells = find(cellInfo.type == 1 | cellInfo.type == 2);
+Y = spikes(cells,:);
 
-cv = cvpartition(sum(isFast), 'KFold', 5);
-
-corrCoef = zeros(numel(cells), numel(f), numel(lambdas), 5);
-W = zeros(numel(cells), numel(f), numel(lambdas), 5, 8);
+K = 5;
+cv = cvpartition(sum(isFast), 'KFold', K);
 
 %%
 Yf = zeros(sum(isFast), numel(cells), numel(f));
-for ii = 1:numFreq
+for ii = 1:numel(f)
     temp = convolve2(Y, psis(ii,:).', 'same');
     Yf(:,:,ii) = temp(:,isFast)';
 end
 
 %%
+Ws = zeros(numel(cells), numel(f), numel(lambdas), K, 8);
+MSE = zeros(numel(cells), numel(f), numel(lambdas), K);
+corrCoef = zeros(numel(cells), numel(f), numel(lambdas), K);
+
 for ii = 1:numel(cells)
-    load([file '.cell.' num2str(ii) '.mat'])
+    load([file '.cell.' num2str(cells(ii)) '.mat'])
     fprintf('Now at Cell #%d.\n', ii)
     for jj = 1:numel(f)
         fprintf('Now at: %.1f Hz.\n', f(jj))
         Xf = convolve2(rmX, psis(jj,:).', 'same');
+        Xf = Xf(isFast,:);
         yf = Yf(:,ii,jj); 
-        [corrCoef(ii,jj,:,:), W(ii,jj,:,:,:)] = linearMdl(Xf(isFast,:), yf, lambdas, cv);
+        [Ws(ii,jj,:,:,:), MSE(ii,jj,:,:)] = linearMdl(Xf, yf, lambdas, cv);
+        WGood = refit(Xf, yf, lambdas, squeeze(MSE(ii,jj,:,:)));
+        corrCoef(ii,jj,:,:) = complexCorr(yf, Xf * WGood);
     end
 end
 
@@ -68,8 +73,8 @@ save([file '.res.' 'mat'], 'corrCoef', 'W', 'lambdas', 'cellInfo', 'cells')
 %%
 function [Ws, MSE] = linearMdl(X, y, lambdas, cv)
 
-Ws = zeros(numel(lambdas), cv.NumTestSets, size(X, 2)); 
-MSE = zeros(numel(lambdas), cv.NumTestSets);
+Ws = zeros(cv.NumTestSets, numel(lambdas), size(X, 2)); 
+MSE = zeros(cv.NumTestSets, numel(lambdas));
 
 for ii = 1:cv.NumTestSets
     trainInds = cv.training(ii); 
@@ -85,14 +90,26 @@ for ii = 1:cv.NumTestSets
     testInds = cv.test(ii);
     XTest = XNorm(testInds,:);
     yTest = y(testInds,:);
-    
-    yPred = XTest * W;
 
-    for jj = 1:nLambdas
+    for jj = 1:numel(lambdas)
         lambda = lambdas(jj);
+        W = estimate(XtX, Xty, lambda);
         Ws(ii,jj,:) = W;
+        yPred = XTest * W;
         MSE(ii,jj) = mean(abs(yTest - yPred).^2);
     end
 end
+
+end
+
+%%
+function WGood = refit(X, y, lambdas, MSE)
+
+[~, ind] = min(nanmean(MSE, 2));
+XNorm = makeRegressors(X, size(X, 1));
+XtX = (XNorm' * XNorm) / size(X, 1);
+Xty = (XNorm' * y) / size(X, 1);
+
+WGood = estimate(XtX, Xty, lambdas(ind));
 
 end

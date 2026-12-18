@@ -1,8 +1,8 @@
 function runTemplateMatching(FileBase)
 
-Par = LoadPar([FileBase '.xml']);
+Par = LoadPar(['hc3/' FileBase '.xml']);
 
-DatFileName = [FileBase '.dat'];
+DatFileName = ['hc4/' FileBase '.dat'];
 MaxDatSamples = FileLength(DatFileName) / 2 / Par.nChannels;
 mmap = memmapfile(DatFileName, ...
     'format', {'int16' [Par.nChannels MaxDatSamples] 'x'}, ...
@@ -60,7 +60,7 @@ for ii = 1:Par.nElecGps-1
             rmX(k,:) = decimate(X(k,:),r);
         end
 
-        save([FileBase '.cell.' num2str(gug(jj)) '.mat'], 'rmX', 'sta1', 'sta2')
+        save(['hc4/' FileBase '.cell.' num2str(gug(jj)) '.mat'], 'rmX', 'sta1', 'sta2')
     end
 end
 
