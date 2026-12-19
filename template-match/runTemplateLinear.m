@@ -81,7 +81,7 @@ end
 save([file '.res.' 'mat'], 'f', 'corrCoef', 'Ws', 'MSE', 'lambdas', 'cellInfo', 'cells')
 
 %%
-plot(f, nanmean(real(corrCoef(cellInfo.type(cells)==2,:))))
+plot(f, nanmean(real(corrCoef(cellInfo.type(cells) == 2,:))))
 set(gca, 'XScale', 'log', 'XMinorTick', 'off', 'XTick', flip(round(f(1:2:end))))
 
 %%
