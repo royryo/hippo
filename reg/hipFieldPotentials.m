@@ -1,4 +1,4 @@
-function lfps = hipFieldPotentials(file,dSamp)
+function lfps = hipFieldPotentials(file, dSamp)
 
 xml = LoadPar([file '.xml']);
 

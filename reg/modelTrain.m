@@ -2,7 +2,7 @@ function [Ws, MSE] = modelTrain(XTrain, YTrain, XTest, YTest, lambdas)
 
 [XtX, XtY] = sufficientStat(XTrain, YTrain);
 
-Ws = zeros(numel(lambdas), size(XTrain, 2), size(YTrain, 2));
+Ws = complex(zeros(numel(lambdas), size(XTrain, 2), size(YTrain, 2)));
 MSE = zeros(numel(lambdas), size(YTrain, 2));
 
 for ii = 1:numel(lambdas)

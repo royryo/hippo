@@ -1,6 +1,7 @@
-function corrCoef = modelTest(X, Y, W, testInds)
+function [corrCoef, YPred] = modelTest(X, Y, W, testInds)
 
-corrCoef = zeros(size(testInds, 2), size(Y, 2));
+YPred = cell(size(testInds, 2), 1);
+corrCoef = complex(zeros(size(testInds, 2), size(Y, 2)));
 
 for ii = 1:size(testInds, 2)
     testInd = testInds(:,ii);
@@ -8,8 +9,9 @@ for ii = 1:size(testInds, 2)
     YTest = Y(testInd,:);
     XTest = X(testInd,:);
     
-    YPred = XTest * W;
-    corrCoef(ii,:) = complexCorr(YTest, YPred);
+    temp = XTest * W;
+    YPred{ii} = temp;
+    corrCoef(ii,:) = complexCorr(YTest, temp);
 end
 
 end
