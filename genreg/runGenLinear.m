@@ -32,21 +32,20 @@ pos = importdata([file '.whl']);
 
 thresh = 0.1;
 [~, posd, isFast, runNum] = fixPos(pos, thresh);
-[~, posd1, isFast1, runNum1] = interpPos(pos, posd, isFast, runNum, lfpSamp);
+[~, pos, fastInds, trialNum] = interpPos(pos, posd, isFast, runNum, lfpSamp);
 
 %%
-[f, psis] = makeWavelets(fs);
+[f, psis] = makeWavelets(fs, 1);
+[fOut, psisOut] = makeWavelets(fs, 10);
 
 %%
-lambdas = logspace(-5, 5, 11);
+lambdas = logspace(-9, -2, 15); % logspace(-5, 5, 11);
 fnlin = @softrect;
 
-tic
-[hf.Ws, hf.WGood, hf.nll, hf.info, hf.cohere] = ...
-    glmHf(X, Y, lambdas, fnlin, psis(5,:), psis, posd1, runNum1, isFast1, 1, cellInfo, cells, 0);
-
-[enve.Ws, enve.WGood, enve.nll, enve.info, enve.cohere] = ...
-    glmHf(X, Y, lambdas, fnlin, psis(5,:), psis, posd1, runNum1, isFast1, 1, cellInfo, cells, 1);
-toc
-
-%%
+for ii = 1:2
+    tic
+     [P, D] = regressSweepPoisson(X, Y, lambdas, fnlin, ...
+         psis, psisOut, pos, trialNum, fastInds, ii, xml, cellInfo, cells);
+    toc
+    save([file '-' num2str(ii) '.GLM.mat'], 'f', 'fOut', 'P', 'D', 'cellInfo', 'cells', 'xml')
+end

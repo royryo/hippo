@@ -1,21 +1,13 @@
-function X = makeGLMRegressors(X, trainInds, flag)
+function [X, sigma] = makeGLMRegressors(X, trainInds)
 
-if nargin < 3
-    flag = false;
-end
+X = [real(X), imag(X)];
 
-if flag
-    X = abs(X);
-else
-    X = [real(X), imag(X)];
-end
+mu = mean(X(trainInds,:));
+sigma = std(X(trainInds,:), 1);
 
-if nargin > 1
-    [~, mu, sigma] = zscore(X(trainInds,:));
-    sigma0 = sigma;
-    sigma0(sigma0 == 0) = 1;
-    X = (X - mu) ./ sigma0;
-end
+sigma(sigma == 0) = 1;
+
+X = (X - mu) ./ sigma;
 
 X = [ones(size(X, 1), 1), X];
 
